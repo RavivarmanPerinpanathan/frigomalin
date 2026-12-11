@@ -3,6 +3,7 @@
   width: 100%;
   max-width: 64rem;
   min-width: 0;
+  box-sizing: border-box;
   gap: var(--fm-space-lg);
   margin-inline: auto;
   padding: var(--fm-gutter);
