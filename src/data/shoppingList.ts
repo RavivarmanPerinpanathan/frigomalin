@@ -19,9 +19,23 @@ export async function addShoppingListItemToDatabase(
   item: ShoppingListItem,
   database: FrigoMalinDatabase = db,
 ): Promise<void> {
+  return addShoppingListItemsToDatabase([item], database);
+}
+
+export async function addShoppingListItemsToDatabase(
+  itemsToAdd: readonly ShoppingListItem[],
+  database: FrigoMalinDatabase = db,
+): Promise<void> {
+  if (itemsToAdd.length === 0) {
+    return;
+  }
+
   await database.transaction('rw', database.shoppingListItems, async () => {
-    const items = await database.shoppingListItems.toArray();
-    const updatedItems = addShoppingListItemToList(items, item);
+    let updatedItems = await database.shoppingListItems.toArray();
+    for (const item of itemsToAdd) {
+      updatedItems = addShoppingListItemToList(updatedItems, item);
+    }
+
     await database.shoppingListItems.bulkPut(updatedItems);
   });
 }

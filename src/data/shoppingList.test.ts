@@ -7,6 +7,7 @@ import type { ShoppingListItem } from '../domain/shoppingList';
 import { FrigoMalinDatabase } from './db';
 import {
   addShoppingListItemToDatabase,
+  addShoppingListItemsToDatabase,
   loadShoppingListItems,
   removeShoppingListItemFromDatabase,
   toggleShoppingListItemInDatabase,
@@ -41,6 +42,40 @@ test('ajoute une entrée et fusionne un doublon compatible dans une transaction'
     await addShoppingListItemToDatabase(makeItem('two', 'cafe', 50, 'g'), database);
 
     assert.deepEqual(await loadShoppingListItems(database), [makeItem('one', 'Café', 300, 'g')]);
+  });
+});
+
+test('ajoute plusieurs ingrédients de recette sans quantité dans une seule transaction', async () => {
+  await withDatabase(async database => {
+    await addShoppingListItemsToDatabase([
+      makeItem('ingredient-one', 'Pâtes', null, null),
+      makeItem('ingredient-two', 'Tomate', null, null),
+    ], database);
+
+    assert.deepEqual(await loadShoppingListItems(database), [
+      makeItem('ingredient-one', 'Pâtes', null, null),
+      makeItem('ingredient-two', 'Tomate', null, null),
+    ]);
+    assert.equal(await database.stockItems.count(), 0);
+  });
+});
+
+test('annule tous les ajouts groupés si un ingrédient échoue', async () => {
+  await withDatabase(async database => {
+    database.shoppingListItems.hook('creating', (_key, item) => {
+      if (item.id === 'fail') {
+        throw new Error('Écriture groupée simulée impossible');
+      }
+    });
+
+    await assert.rejects(
+      addShoppingListItemsToDatabase([
+        makeItem('success', 'Pâtes', null, null),
+        makeItem('fail', 'Tomate', null, null),
+      ], database),
+      /Écriture groupée simulée impossible/,
+    );
+    assert.equal(await database.shoppingListItems.count(), 0);
   });
 });
 
