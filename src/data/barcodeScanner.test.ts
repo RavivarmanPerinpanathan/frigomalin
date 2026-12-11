@@ -78,6 +78,7 @@ test('arrête toutes les pistes après détection d’un code', async () => {
 test('ignore les valeurs détectées qui ne sont pas un code numérique valide', async () => {
   const controller = new AbortController();
   let callCount = 0;
+  let stoppedTracks = 0;
   const detections: BarcodeDetectorLike = {
     detect: async () => {
       callCount += 1;
@@ -94,11 +95,12 @@ test('ignore les valeurs détectées qui ne sont pas un code numérique valide',
     scanBarcodeFromCamera({
       video: createVideo(),
       signal: controller.signal,
-      requestCamera: async () => createStream(() => undefined),
+      requestCamera: async () => createStream(() => { stoppedTracks += 1; }),
       createDetector: () => detections,
       wait: async () => undefined,
     }),
     error => error instanceof DOMException && error.name === 'AbortError',
   );
   assert.equal(callCount, 2);
+  assert.equal(stoppedTracks, 1);
 });

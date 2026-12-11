@@ -19,6 +19,7 @@ defineProps<{
 const location = defineModel<StockItem['location'] | ''>('location', { required: true })
 const emit = defineEmits<{
   retry: []
+  addProduct: []
 }>()
 </script>
 
@@ -26,6 +27,9 @@ const emit = defineEmits<{
   <main class="inventory" :aria-busy="loading">
     <header class="inventory__header">
       <h1 class="inventory__title">Inventaire</h1>
+      <button class="inventory__add" type="button" @click="emit('addProduct')">
+        Ajouter un produit
+      </button>
     </header>
 
     <p v-if="loading" class="inventory__message" role="status" aria-live="polite">

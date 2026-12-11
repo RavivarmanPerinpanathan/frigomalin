@@ -98,10 +98,16 @@ export async function lookupProductByBarcode(
   if (!/^\d{8,14}$/.test(barcode)) {
     return { kind: 'invalid-code' };
   }
+  if (options.signal?.aborted) {
+    return { kind: 'cancelled' };
+  }
 
   const database = options.database ?? db;
   const now = options.now ?? (() => new Date());
   const cachedProduct = await database.offProducts.get(barcode);
+  if (options.signal?.aborted) {
+    return { kind: 'cancelled' };
+  }
 
   if (cachedProduct && !options.forceRefresh) {
     return {
@@ -110,10 +116,6 @@ export async function lookupProductByBarcode(
       cached: true,
       stale: getStaleStatus(cachedProduct, now()),
     };
-  }
-
-  if (options.signal?.aborted) {
-    return { kind: 'cancelled' };
   }
 
   const fetchImpl = options.fetchImpl ?? fetch;

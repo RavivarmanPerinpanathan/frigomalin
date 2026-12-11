@@ -59,6 +59,7 @@ test('Inventory affiche un état vide', async () => {
   const html = await renderInventory();
 
   assert.match(html, /Aucun produit en stock/);
+  assert.match(html, /Ajouter un produit/);
 });
 
 test('Inventory propose tous les emplacements et conserve le filtre sélectionné', async () => {

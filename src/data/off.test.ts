@@ -90,6 +90,29 @@ test('un cache local est réutilisé et son ancienneté est indiquée', async ()
   });
 });
 
+test('une annulation demandée ne renvoie pas une entrée cache', async () => {
+  await withDatabase(async database => {
+    await database.offProducts.put({
+      barcode,
+      name: 'Nutella',
+      source: `https://world.openfoodfacts.org/product/${barcode}`,
+      retrievedAt: '2026-12-11T00:00:00.000Z',
+    });
+    const controller = new AbortController();
+    controller.abort();
+
+    const result = await lookupProductByBarcode(barcode, {
+      database,
+      signal: controller.signal,
+      fetchImpl: async () => {
+        assert.fail('Une recherche annulée ne doit pas contacter le réseau.');
+      },
+    });
+
+    assert.deepEqual(result, { kind: 'cancelled' });
+  });
+});
+
 test('un produit inconnu ne crée pas de cache', async () => {
   await withDatabase(async database => {
     const result = await lookupProductByBarcode(barcode, {
@@ -136,17 +159,20 @@ test('une panne réseau laisse un résultat explicite pour le repli manuel', asy
 
 test('interrompt la requête après le délai maximal configuré', async () => {
   await withDatabase(async database => {
+    let requestSignal: AbortSignal | undefined;
     const result = await lookupProductByBarcode(barcode, {
       database,
       timeoutMs: 1,
-      fetchImpl: async (_input, init) => new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener('abort', () => {
-          reject(new DOMException('Aborted', 'AbortError'));
-        }, { once: true });
-      }),
+      fetchImpl: async (_input, init) => {
+        requestSignal = init?.signal ?? undefined;
+        const response = new Response('{}');
+        response.json = () => new Promise<unknown>(() => undefined);
+        return response;
+      },
     });
 
     assert.deepEqual(result, { kind: 'timeout' });
+    assert.equal(requestSignal?.aborted, true);
   });
 });
 
