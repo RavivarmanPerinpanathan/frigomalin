@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Recipe, RecipeIngredient } from './recipes';
-import { suggestRecipes } from './recipes';
+import { findMissingRecipeIngredients, suggestRecipes } from './recipes';
 import type { StockItem } from './types';
 
 const TODAY = '2026-12-11';
@@ -120,6 +120,35 @@ test('associe les ingrédients aux produits par correspondance explicite exacte'
   const recipes = [makeRecipe('crêpes', makeIngredient('lait', 'Lait entier'))];
 
   assert.deepEqual(suggestRecipes(stock, recipes, TODAY), []);
+});
+
+test('identifie les ingrédients manquants avec la même correspondance explicite que les suggestions', () => {
+  const egg = makeIngredient('œuf', 'Œuf');
+  const milk = makeIngredient('lait', 'Lait entier');
+  const expiredTomato = makeIngredient('tomate', 'Tomate');
+  const recipe = makeRecipe('crêpes', egg, milk, expiredTomato);
+  const stock = [
+    makeStockItem('egg', 'Œuf', '2026-12-20'),
+    makeStockItem('milk', 'Lait demi-écrémé', '2026-12-20'),
+    makeStockItem('tomato', 'Tomate', '2026-12-10'),
+  ];
+
+  assert.deepEqual(findMissingRecipeIngredients(recipe, stock, TODAY), [milk, expiredTomato]);
+});
+
+test('ne modifie pas la recette ni les produits en recherchant ses ingrédients manquants', () => {
+  const recipe = makeRecipe(
+    'soupe',
+    makeIngredient('carotte', 'Carotte'),
+    makeIngredient('pomme de terre', 'Pomme de terre'),
+  );
+  const stock = [makeStockItem('carrot', 'Carotte', '2026-12-20')];
+  const originalRecipe = structuredClone(recipe);
+  const originalStock = structuredClone(stock);
+
+  assert.deepEqual(findMissingRecipeIngredients(recipe, stock, TODAY), [recipe.ingredients[1]]);
+  assert.deepEqual(recipe, originalRecipe);
+  assert.deepEqual(stock, originalStock);
 });
 
 test('ne modifie ni les tableaux reçus ni leurs éléments', () => {

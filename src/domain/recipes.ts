@@ -17,6 +17,28 @@ export interface SuggestedRecipe {
   readonly score: number;
 }
 
+function getAvailableStockItems(
+  ingredient: RecipeIngredient,
+  stock: readonly StockItem[],
+  today: string,
+): StockItem[] {
+  return stock.filter(item =>
+    item.status === 'en-stock'
+    && ingredient.stockItemNames.includes(item.name)
+    && getUrgencyStatus(item.expiresOn, today) !== 'perime',
+  );
+}
+
+export function findMissingRecipeIngredients(
+  recipe: Recipe,
+  stock: readonly StockItem[],
+  today: string,
+): RecipeIngredient[] {
+  return recipe.ingredients.filter(
+    ingredient => getAvailableStockItems(ingredient, stock, today).length === 0,
+  );
+}
+
 export function suggestRecipes(
   stock: readonly StockItem[],
   recipes: readonly Recipe[],
@@ -28,12 +50,7 @@ export function suggestRecipes(
       let compatible = true;
 
       for (const ingredient of recipe.ingredients) {
-        const matchingItems = stock.filter(
-          item => item.status === 'en-stock' && ingredient.stockItemNames.includes(item.name),
-        );
-        const availableItems = matchingItems.filter(
-          item => getUrgencyStatus(item.expiresOn, today) !== 'perime',
-        );
+        const availableItems = getAvailableStockItems(ingredient, stock, today);
 
         if (availableItems.length === 0) {
           compatible = false;
