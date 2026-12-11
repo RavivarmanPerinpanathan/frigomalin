@@ -7,13 +7,16 @@ import { getUrgencyStatus } from './domain/urgency'
 import InventoryView from './ui/Inventory/Inventory.vue'
 
 const stockItems = ref<StockItem[]>([])
-const selectedLocation = ref<StockItem['location'] | null>(null)
+const selectedLocation = ref<StockItem['location'] | ''>('')
 const loading = ref(true)
 const error = ref<string | null>(null)
 const today = getLocalDate()
 
 const entries = computed(() =>
-  selectInStockItems(stockItems.value, selectedLocation.value ?? undefined).map(item => ({
+  selectInStockItems(
+    stockItems.value,
+    selectedLocation.value === '' ? undefined : selectedLocation.value,
+  ).map(item => ({
     item,
     statutUrgence: getUrgencyStatus(item.expiresOn, today),
   })),

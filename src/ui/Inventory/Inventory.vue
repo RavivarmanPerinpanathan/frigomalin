@@ -16,7 +16,7 @@ defineProps<{
   error: string | null
 }>()
 
-const location = defineModel<StockItem['location'] | null>('location', { required: true })
+const location = defineModel<StockItem['location'] | ''>('location', { required: true })
 const emit = defineEmits<{
   retry: []
 }>()
@@ -41,7 +41,7 @@ const emit = defineEmits<{
       <div class="inventory__filters">
         <label for="inventory-location">Filtrer par emplacement</label>
         <select id="inventory-location" v-model="location">
-          <option :value="null">Tous les emplacements</option>
+          <option value="">Tous les emplacements</option>
           <option value="frigo">Frigo</option>
           <option value="congélateur">Congélateur</option>
           <option value="placard">Placard</option>

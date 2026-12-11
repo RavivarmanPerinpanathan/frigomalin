@@ -32,7 +32,7 @@ async function renderInventory(props: Record<string, unknown> = {}): Promise<str
   const module = await server.ssrLoadModule('/src/ui/Inventory/Inventory.vue');
   return renderToString(createSSRApp(module.default, {
     entries: [],
-    location: null,
+    location: '',
     loading: false,
     error: null,
     ...props,
@@ -68,6 +68,12 @@ test('Inventory propose tous les emplacements et conserve le filtre sélectionn�
   assert.match(html, /value="frigo"/);
   assert.match(html, /value="congélateur"[^>]*selected/);
   assert.match(html, /value="placard"/);
+});
+
+test('Inventory expose une option vide pour réinitialiser le filtre', async () => {
+  const html = await renderInventory({ location: '' });
+
+  assert.match(html, /<option value=""[^>]*selected[^>]*>Tous les emplacements<\/option>/);
 });
 
 test('Inventory rend les produits dans l’ordre fourni par le tri métier', async () => {
