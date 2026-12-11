@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import type { ShoppingListItem } from '../domain/shoppingList';
 import type { StockItem } from '../domain/types';
 
 export interface OffProductCacheEntry {
@@ -14,6 +15,7 @@ export interface OffProductCacheEntry {
 export class FrigoMalinDatabase extends Dexie {
   stockItems!: Table<StockItem, string>;
   offProducts!: Table<OffProductCacheEntry, string>;
+  shoppingListItems!: Table<ShoppingListItem, string>;
 
   constructor(name = 'FrigoMalin') {
     super(name);
@@ -23,6 +25,11 @@ export class FrigoMalinDatabase extends Dexie {
     this.version(2).stores({
       stockItems: 'id, expiresOn, location, status, barcode',
       offProducts: 'barcode',
+    });
+    this.version(3).stores({
+      stockItems: 'id, expiresOn, location, status, barcode',
+      offProducts: 'barcode',
+      shoppingListItems: 'id',
     });
   }
 }
