@@ -53,7 +53,7 @@ test('exclut une recette dès qu’un ingrédient principal manque', () => {
   assert.deepEqual(suggestRecipes(stock, recipes, TODAY), []);
 });
 
-test('ajoute deux points aux ingrédients expirant aujourd’hui ou jusqu’à J+3, mais pas à J+4', () => {
+test('ajoute trois points de bonus jusqu’à J+2, sans bonus à J+3', () => {
   const stock = [
     makeStockItem('today', 'Produit aujourd’hui', TODAY),
     makeStockItem('day-three', 'Produit J+3', '2026-12-14'),
@@ -67,7 +67,7 @@ test('ajoute deux points aux ingrédients expirant aujourd’hui ou jusqu’à J
 
   assert.deepEqual(
     suggestRecipes(stock, recipes, TODAY).map(result => [result.recipe.id, result.score]),
-    [['aujourd’hui', 3], ['j+3', 3], ['j+4', 1]],
+    [['aujourd’hui', 4], ['j+3', 1], ['j+4', 1]],
   );
 });
 
@@ -95,7 +95,7 @@ test('plusieurs lots associés au même ingrédient ne multiplient pas son score
 
   assert.deepEqual(
     suggestRecipes(stock, recipes, TODAY).map(result => [result.recipe.id, result.score]),
-    [['salade', 3]],
+    [['salade', 4]],
   );
 });
 
@@ -167,4 +167,53 @@ test('ne modifie ni les tableaux reçus ni leurs éléments', () => {
   assert.deepEqual(stock, originalStock);
   assert.deepEqual(recipes, originalRecipes);
   assert.notStrictEqual(result, recipes);
+});
+
+
+test('limite du bonus : J+2 inclus, J+3 exclu', () => {
+  const recipes = [makeRecipe('recette', makeIngredient('œuf', 'Œuf'))];
+  assert.equal(suggestRecipes([makeStockItem('egg', 'Œuf', '2026-12-13')], recipes, TODAY)[0]?.score, 4);
+  assert.equal(suggestRecipes([makeStockItem('egg', 'Œuf', '2026-12-14')], recipes, TODAY)[0]?.score, 1);
+});
+
+test('DDM dépassée retenue, DLC dépassée exclue', () => {
+  const recipes = [makeRecipe('recette', makeIngredient('œuf', 'Œuf'))];
+  const item = makeStockItem('egg', 'Œuf', '2026-12-10');
+  assert.deepEqual(suggestRecipes([item], recipes, TODAY), []);
+  assert.equal(suggestRecipes([{ ...item, dateKind: 'DDM' }], recipes, TODAY)[0]?.score, 4);
+});
+
+test('ingrédient de base absent : recette retenue sans points fictifs', () => {
+  const base = { ...makeIngredient('sel', 'Sel'), isBasic: true };
+  const recipe = makeRecipe('œuf salé', makeIngredient('œuf', 'Œuf'), base);
+  const stock = [makeStockItem('egg', 'Œuf', '2026-12-20')];
+  assert.equal(suggestRecipes(stock, [recipe], TODAY)[0]?.score, 1);
+  assert.deepEqual(findMissingRecipeIngredients(recipe, stock, TODAY), []);
+});
+
+test('égalité : ordre alphabétique français, puis stabilité des noms identiques', () => {
+  const ingredient = makeIngredient('œuf', 'Œuf');
+  const recipes = [
+    { ...makeRecipe('z', ingredient), name: 'Zeste' },
+    { ...makeRecipe('a1', ingredient), name: 'Abricot' },
+    { ...makeRecipe('a2', ingredient), name: 'Abricot' },
+  ];
+  assert.deepEqual(suggestRecipes([makeStockItem('egg', 'Œuf', '2026-12-20')], recipes, TODAY).map(r => r.recipe.id), ['a1', 'a2', 'z']);
+});
+
+test('quantités agrégées de même unité, sans conversion implicite', () => {
+  const ingredient = { ...makeIngredient('œuf', 'Œuf'), quantity: 3, unit: 'pièce' as const };
+  const recipe = makeRecipe('omelette', ingredient);
+  const stock = [makeStockItem('a', 'Œuf', '2026-12-20'), makeStockItem('b', 'Œuf', '2026-12-20')];
+  assert.deepEqual(suggestRecipes(stock, [recipe], TODAY), []);
+  assert.deepEqual(findMissingRecipeIngredients(recipe, stock, TODAY), [ingredient]);
+  assert.equal(suggestRecipes([...stock, makeStockItem('c', 'Œuf', '2026-12-20')], [recipe], TODAY).length, 1);
+  assert.deepEqual(suggestRecipes([{ ...stock[0]!, quantity: 300, unit: 'g' }], [recipe], TODAY), []);
+});
+
+test('stock nul, négatif ou non fini ne rend pas une recette réalisable', () => {
+  const recipe = makeRecipe('recette', makeIngredient('œuf', 'Œuf'));
+  for (const quantity of [0, -1, NaN, Infinity]) {
+    assert.deepEqual(suggestRecipes([{ ...makeStockItem('egg', 'Œuf', '2026-12-20'), quantity }], [recipe], TODAY), []);
+  }
 });
