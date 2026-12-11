@@ -1,0 +1,51 @@
+.app-shell {
+  display: grid;
+  min-width: 0;
+  min-height: 100vh;
+  align-content: start;
+  color: var(--fm-color-on-surface);
+  background-color: var(--fm-color-background);
+}
+
+.app-navigation {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--fm-space-sm);
+  padding: var(--fm-space-md) var(--fm-gutter);
+  border-bottom: 1px solid var(--fm-color-outline-variant);
+  background-color: var(--fm-color-surface-container-lowest);
+}
+
+.app-navigation__button {
+  min-height: 2.75rem;
+  padding: var(--fm-space-sm) var(--fm-space-md);
+  border: 1px solid var(--fm-color-outline);
+  border-radius: var(--fm-radius-full);
+  color: var(--fm-color-on-surface);
+  background-color: var(--fm-color-surface-container-lowest);
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-navigation__button[aria-current="page"] {
+  border-color: var(--fm-color-primary);
+  color: var(--fm-color-on-primary);
+  background-color: var(--fm-color-primary);
+}
+
+.app-navigation__button:focus-visible {
+  outline: 2px solid var(--fm-color-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 40rem) {
+  .app-navigation {
+    justify-content: stretch;
+    padding: var(--fm-space-sm);
+  }
+
+  .app-navigation__button {
+    flex: 1 1 8rem;
+  }
+}
